@@ -145,7 +145,8 @@ const STYLE_HINTS: Record<string, TextKey> = {
 /** Ours: Forge's Default is shown as Standard AI, beside the pilot. */
 const styleName = (profile: string) => (profile === 'Default' ? 'Standard AI' : profile);
 const PILOT = 'My pilot';
-const rank = (profile: string) => (profile === 'Default' ? 0 : profile === PILOT ? 1 : 2);
+/** Forge's other styles aren't offered, because a saved game can't tell them from Standard AI. A seat already set to one still shows it. */
+const offered = (profiles: string[], now: string) => ['Default', PILOT, now].filter((p, i, all) => profiles.includes(p) && all.indexOf(p) === i);
 
 /** How a computer seat plays. The host gets a chip to choose another profile. Others see the profile name, except for Default. */
 function PlayStyle({ profile, profiles, change }: { profile: string; profiles: string[]; change: ((profile: string) => void) | null }) {
@@ -160,7 +161,7 @@ function PlayStyle({ profile, profiles, change }: { profile: string; profiles: s
     )}>
       {close => (
         <div class="popup kind-menu style-menu" role="menu" aria-label={t('lblWebLobbyPlaystyle')}>
-          {[...profiles].sort((a, b) => rank(a) - rank(b)).map(p => (
+          {offered(profiles, profile).map(p => (
             <button key={p} role="menuitemradio" aria-checked={p === profile} onClick={() => { close(); if (p !== profile) change(p); }}>
               {p === profile ? <Icon d={ICONS.check} /> : <span />}<span>{styleName(p)}</span>
               {STYLE_HINTS[p] && <small>{t(STYLE_HINTS[p])}</small>}
