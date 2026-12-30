@@ -167,6 +167,8 @@ public final class GameRecorder implements IHasForgeLog {
         byLength.sort((a, b) -> b.getName().length() - a.getName().length());
         for (final Player p : byLength) {
             if (!p.getName().isBlank()) {
+                // Forge writes an extra or repeated phase as "AdditionalName's", with no space before the name
+                out = out.replaceAll("(?<![\\p{L}\\p{N}])(Additional|Repeat)(?=" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}]))", "$1 ");
                 out = out.replaceAll("(?<![\\p{L}\\p{N}])" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}])", seats.get(p));
             }
         }
