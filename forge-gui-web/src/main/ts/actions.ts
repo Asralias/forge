@@ -59,6 +59,8 @@ export interface PageActions {
   /** Opens a table against the computer, or a table others can join by link. */
   openLobby(invite: boolean): void;
   claimHost(password?: string): void;
+  /** Ours. */
+  playHere(): void;
   /** Tries again to take a seat after a join found no free seat. */
   join(): void;
 
@@ -216,6 +218,7 @@ export function createActions(send: Send): PageActions {
     setSetting: (key, value) => send({ t: 'setSetting', key, value }),
     setName: (name, avatar, sleeve) => send({ t: 'setName', name, avatar, sleeve }),
     openLobby: invite => send({ t: invite ? 'invite' : 'lobby' }),
+    playHere: () => send({ t: 'playHere' }),
     claimHost: (password?: string) => send({ t: 'claimHost', password }),
     join: () => send({ t: 'join' }),
     leaveLobby: () => send({ t: 'leaveLobby' }),

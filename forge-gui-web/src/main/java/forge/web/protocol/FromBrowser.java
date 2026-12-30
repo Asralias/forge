@@ -29,6 +29,8 @@ public final class FromBrowser {
     /** Messages that are only a name. */
     public enum Plain { decks, join, lobby, leaveLobby, addresses, cardSets, netDecks, limitedLeave, poolClose, draftDiscard,
         tourneyReady, tourneyNext, tourneyEdit, tourneyWeighted, tourneySimulateAll, tourneyEnd, tourneySaves, eventStart, eventNew,
+        /** Ours: takes the host's place, and any game in progress, from another device. */
+        playHere,
         ok, cancel, endTurn, stopYield, autoPass, undo, concede, macroRepeat,
         editorClose, editorUndo }
 

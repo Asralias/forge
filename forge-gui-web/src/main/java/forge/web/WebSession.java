@@ -71,6 +71,7 @@ public final class WebSession implements IHasForgeLog {
             .on(SetName.class, (s, ch, n) -> s.rename(ch, n.name(), n.avatar(), n.sleeve()))
             // A join that found no seat leaves the browser on the waiting page, which offers to try again
             .on(Plain.join, (s, ch, c) -> s.joinHostGame())
+            .on(Plain.playHere, (s, ch, c) -> s.playHere(ch))
             .on(ClaimHost.class, (s, ch, c) -> s.claimHost(ch, c.password()))
             // Opening a game connects a client to the server, which is done on the host UI thread
             .on(Plain.lobby, (s, ch, c) -> s.ui.invokeInEdtLater(() -> s.openLobby(ch, false, null)))
@@ -509,6 +510,20 @@ public final class WebSession implements IHasForgeLog {
         channel.send(hello());
     }
 
+    /** Ours. */
+    private void playHere(final BrowserChannel channel) {
+        if (needsHostPassword()) {
+            channel.send(error(Localizer.getInstance().getMessage("lblWebSessionWrongHostPassword")));
+        } else {
+            sessions.playHere(this);
+        }
+    }
+
+    /** Ours: whether this browser has played here before, so it need not ask for the host's seat again. */
+    boolean mayReturnAsHost() {
+        return name != null && !needsHostPassword() && stage instanceof Menu;
+    }
+
     private void leaveLobby() {
         final Stage now = stage;
         if (now instanceof Setup && move(now, new Menu())) {
@@ -619,7 +634,7 @@ public final class WebSession implements IHasForgeLog {
         final Opening joining = new Opening();
         final Stage from = stage;
         // Only one seat is taken at a time. The stage shows that a join is in progress until it succeeds or fails
-        if (isHost || !(from instanceof Menu) || !sessions.hostHasGame() || sessions.hostPlaying() || browser == null || seatName == null
+        if (isHost || !(from instanceof Menu) || !sessions.hostHasGame() || !sessions.hostInvites() || sessions.hostPlaying() || browser == null || seatName == null
                 || !move(from, joining)) {
             return;
         }

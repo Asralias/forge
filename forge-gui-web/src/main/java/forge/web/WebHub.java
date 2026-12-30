@@ -90,6 +90,10 @@ final class WebHub implements WebServer.Endpoint, IHasForgeLog {
         } else {
             netLog.info("{} came back after {} s.", session.label(), away);
         }
+        // Ours: a locked tablet loses the free seat after a while, and takes it back when it returns
+        if (host == null && session.mayReturnAsHost()) {
+            claimHost(session);
+        }
         session.connected(channel);
         // Greet after the session releases its own lock, because shutdown takes this lock and then each session's lock
         greet(session);
@@ -118,6 +122,51 @@ final class WebHub implements WebServer.Endpoint, IHasForgeLog {
         announceSeat();
         announcePresence();
         return true;
+    }
+
+    /**
+     * Ours: one person plays here, on whichever device is in their hands. This browser takes over the host's session with its table or
+     * match, and the browser that had it gets this one's empty session, from which it can ask for the host's place back.
+     */
+    void playHere(final WebSession asking) {
+        final WebSession seat;
+        final BrowserChannel here;
+        final BrowserChannel there;
+        synchronized (this) {
+            seat = host;
+            here = asking.browser();
+            if (seat == asking || here == null || asking.hasGame()) {
+                return;
+            }
+            if (seat == null) {
+                claimHost(asking);
+                return;
+            }
+            there = seat.browser();
+            byId.replaceAll((key, session) -> session == asking ? seat : session == seat ? asking : session);
+            byChannel.put(here, seat);
+            if (there != null) {
+                byChannel.put(there, asking);
+            }
+        }
+        netLog.info("The game moves to another device.");
+        asking.disconnected(here);
+        if (there != null) {
+            seat.disconnected(there);
+        }
+        seat.connected(here);
+        greet(seat);
+        if (there != null) {
+            asking.connected(there);
+            greet(asking);
+        }
+        announcePresence();
+    }
+
+    /** Ours: whether the host's table is open to others. A second device never takes a seat in a game against the computer. */
+    boolean hostInvites() {
+        final WebSession h = host;
+        return h != null && WebSession.invited(h.stage());
     }
 
     /** Frees the host's seat once its browser has been gone for a while, unless the session holds a game. */

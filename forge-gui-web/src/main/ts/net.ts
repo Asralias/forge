@@ -5,6 +5,8 @@ import { store, stored } from './storage';
 
 // The id identifies this browser, so a reload returns to the same seat instead of taking another one
 const ID_KEY = 'forge.clientId';
+/** Ours: how long a touch screen's page may be hidden before its connection is not trusted. */
+const STALE_MS = 5000;
 
 /** This browser's id. If storage is blocked, each page load gets a new id, so the seat is kept only until a reload. */
 export function clientId(): string {
@@ -44,8 +46,20 @@ export function connect(onMessage: (msg: ServerMessage) => void, onStatus: (onli
   };
   open();
   // A phone that wakes from sleep has a dead socket. It reconnects at once instead of waiting for the backoff
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return;
+    if (document.visibilityState !== 'visible') {
+      hiddenAt = Date.now();
+      return;
+    }
+    // Ours: a tablet that was locked can wake with a socket that says it is open but is dead, so it always makes a new one
+    if (socket && matchMedia('(hover: none)').matches && Date.now() - hiddenAt > STALE_MS) {
+      socket.onclose = socket.onmessage = null;
+      socket.close();
+      socket = undefined;
+      onStatus(false);
+    }
+    if (socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return;
     clearTimeout(waiting);
     retry = 250;
     open();

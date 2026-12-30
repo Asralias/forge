@@ -149,6 +149,7 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
     private JPanel netField;
     private int widest;
     private JPanel main;
+    private final HomeNetworkBox homeNetwork = new HomeNetworkBox(() -> service, this::refit);
     private volatile boolean quitting;
 
     private ServerConsole(final WebGuiBase ui, final Runnable onQuit) {
@@ -294,7 +295,7 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
     /** Starts or stops the server off the event thread, because binding a port and closing one both take time. */
     private void toggle() {
         final boolean stopping = up;
-        if (stopping && service.playersHere() > 0 && !confirmed("lblWebConsoleStopAsk", "lblWebConsoleStopServer")) {
+        if (stopping && (service.playersHere() > 0 || service.matchRunning()) && !confirmed("lblWebConsoleStopAsk", "lblWebConsoleStopServer")) {
             return;
         }
         busy(TEXT.getMessage(stopping ? "lblWebConsoleStoppingServer" : "lblStartingServer"));
@@ -603,7 +604,8 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
             part.setAlignmentX(0f);
             links.add(part);
         }
-        // Ours: the invite links, port forwarding and host password are left out, because only this computer can connect
+        // Ours: the invite links, port forwarding and host password are left out, because nobody outside the home can connect
+        section(main, homeNetwork);
         section(main, title(TEXT.getMessage("lblSettings")),
                 row(new JLabel(TEXT.getMessage("lblWebConsoleBrowser")), Box.createHorizontalStrut(12), browserBox, Box.createHorizontalStrut(12),
                         ownWindow, Box.createHorizontalGlue()),
@@ -618,7 +620,7 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(final WindowEvent e) {
-                if (up && service.playersHere() > 0 && !confirmed("lblWebConsoleCloseAsk", "lblWebConsoleCloseForge")) {
+                if (up && (service.playersHere() > 0 || service.matchRunning()) && !confirmed("lblWebConsoleCloseAsk", "lblWebConsoleCloseForge")) {
                     return;
                 }
                 quit();
@@ -636,6 +638,9 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
 
         new Timer(1000, e -> {
             final int here = service == null ? 0 : service.playersHere();
+            homeNetwork.update(up);
+            // The app stays open for a tablet that is locked, so this choice has no effect meanwhile
+            quitWhenEmpty.setEnabled(service != null && !ServerControl.homeNetwork());
             players.setText(up ? TEXT.getMessage("lblWebConsolePlayersConnected", here) : " ");
         }).start();
     }
