@@ -237,6 +237,7 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
                     showHome(local);
                 }
             });
+            findInternet();
         });
     }
 
@@ -603,8 +604,12 @@ public final class ServerConsole implements IProgressBar, IHasForgeLog {
             part.setAlignmentX(0f);
             links.add(part);
         }
-        // Ours: the invite links, port forwarding and host password are left out, because only this computer can connect
+        section(main, stack(row(title(TEXT.getMessage("lblWebMatchBarInvite")), Box.createHorizontalGlue(), reset),
+                        wrapped(TEXT.getMessage("lblWebConsoleInviteAbout"), quiet, TEXT_WIDTH)),
+                links, forwardHelp);
         section(main, title(TEXT.getMessage("lblSettings")),
+                stack(row(new JLabel(TEXT.getMessage("lblWebConsoleHostPassword")), Box.createHorizontalStrut(12), passwordBox(), Box.createHorizontalGlue()),
+                        wrapped(TEXT.getMessage("lblWebConsoleHostPasswordAbout"), quiet, TEXT_WIDTH)),
                 row(new JLabel(TEXT.getMessage("lblWebConsoleBrowser")), Box.createHorizontalStrut(12), browserBox, Box.createHorizontalStrut(12),
                         ownWindow, Box.createHorizontalGlue()),
                 openOnStart, quitWhenEmpty);

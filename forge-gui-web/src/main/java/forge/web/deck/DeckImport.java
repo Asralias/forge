@@ -58,7 +58,7 @@ public final class DeckImport {
         if (collection != null) {
             collection.cards().get().forEach(e -> owned.add(e.getKey().getName()));
         }
-        final String[] raw = OurLists.tidy(text.split("\r?\n", -1));
+        final String[] raw = text.split("\r?\n", -1);
         // Lines that the recognizer misses only because of a set code and collector number are read by card name
         final String[] lines = DeckUrlLoader.getRecognizableImportLines(new DeckRecognizer(), String.join("\n", raw));
         final DeckRecognizer recognizer = new DeckRecognizer();

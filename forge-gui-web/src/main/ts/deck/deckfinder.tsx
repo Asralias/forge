@@ -155,7 +155,7 @@ export function DeckFinder({ model, actions, seat, close }: {
   // For a computer seat the finder opens on decks the computer plays in full. The player can widen this like any other filter
   const forComputer = seat?.seat.type === 'AI';
   // The finder opens on the player's own decks. With none yet, that source is not offered, so it opens on all of them
-  const [filter, setFilter] = useState<DeckFilter>(() => ({ ...FINDER_DEFAULTS, source: model.decks?.some(d => d.source === 'yours') ? 'yours' : 'all', colours: new Set(), bracket: tableBracket, aiPlays: false }));
+  const [filter, setFilter] = useState<DeckFilter>(() => ({ ...FINDER_DEFAULTS, source: model.decks?.some(d => d.source === 'yours') ? 'yours' : 'all', colours: new Set(), bracket: tableBracket, aiPlays: forComputer }));
   const change = (part: Partial<DeckFilter>) => setFilter(f => ({ ...f, ...part }));
   const find = useRef<HTMLInputElement>(null);
 
@@ -228,8 +228,7 @@ export function DeckFinder({ model, actions, seat, close }: {
     const m = model.deckMatches[kind];
     return m?.value === value ? keySet(m) : undefined;
   });
-  // Ours: only Commander is played, so there is no format to pick
-  const kinds = finderKinds(model, decks, actions, format, !!seat).filter(k => k.id !== 'format');
+  const kinds = finderKinds(model, decks, actions, format, !!seat);
   const sources = sourceCounts(decks);
   // Net decks are always offered, as desktop lists them among its deck types. A Draft table plays only event pools
   if (format !== 'Draft' && !sources.has(NET)) sources.set(NET, 0);

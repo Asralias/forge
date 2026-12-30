@@ -48,8 +48,6 @@ import type { Send, ServerMessage } from './protocol';
 import { closeShownZones } from './match/zones';
 import { packsOpened } from './limited/packintro';
 import { setNewTourney } from './limited/tourneychoices';
-import { keepToCommander, resetTable as resetOurTable } from './ours/start';
-import { renderBadMove } from './ours/badmove';
 
 const model = createModel();
 const pacer = createPacer(model, apply);
@@ -296,7 +294,6 @@ function apply(msg: ServerMessage): void {
       applyAudioSettings();
       // The next game of a match stays on this screen, so only a match just opened loses the log of the one before
       if (msg.screen === 'playing' && model.screen !== 'playing') clearLog();
-      if (msg.screen !== model.screen) resetOurTable();
       model.screen = msg.screen;
       model.eventPool = msg.eventPool ?? null;
       model.eventKind = msg.eventKind ?? null;
@@ -384,7 +381,6 @@ function apply(msg: ServerMessage): void {
       break;
     case 'lobby': {
       model.lobby = msg.table ?? null;
-      keepToCommander(model.lobby, actions);
       // Renaming your seat renames you, so the name is stored for the next server you join
       const mine = model.lobby?.seats[model.lobby.mySeat]?.name;
       if (mine) rememberName(mine);
@@ -550,7 +546,6 @@ function draw(): void {
   matchHistory(page === 'match');
   void keepAwake(page === 'match' && !model.gameOver);
   renderScreens(model, actions);
-  renderBadMove(model, actions);
   // No music on the name page, because the player's volume settings are not known yet
   playMusic(page === 'name' ? null : page !== 'match' ? 'menu' : model.gameOver ? null : 'match');
   if (model.screen !== 'playing') {

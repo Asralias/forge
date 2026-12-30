@@ -125,8 +125,7 @@ public final class ServerControl implements IHasForgeLog {
 
     /** Whether the router is asked to forward the port whenever the server starts. This is desktop's UPnP preference, and only ALWAYS forwards because the console cannot ask the host each time. */
     public boolean forwardPort() {
-        // Ours: the port is never opened on the router, whatever the preference says
-        return false;
+        return "ALWAYS".equalsIgnoreCase(FModel.getNetPreferences().getPref(FNetPref.UPnP));
     }
 
     public synchronized void forwardPort(final boolean value) {
