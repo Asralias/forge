@@ -20,6 +20,7 @@ import forge.game.card.CardLists;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.CostPayLife;
+import forge.game.cost.CostSacrifice;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -60,7 +61,7 @@ public final class GenericPilot {
     /** The AI profile that gives a computer seat this pilot. Every other profile plays exactly as it did before. */
     public static final String PROFILE = "My pilot";
     /** Written in saved games. Raise it when the pilot plays differently. */
-    public static final String VERSION = "1";
+    public static final String VERSION = "2";
     /** A plan is used when the deck still holds this share of the cards the plan names, so a few swapped cards don't lose it. */
     private static final double ENOUGH = 0.8;
 
@@ -287,7 +288,7 @@ public final class GenericPilot {
         if (!active(me) || !sa.isSpell() || sa.getHostCard() == null) { return false; }
         for (final Map<String, Object> r : rules(me, "hold")) {
             if (!matches(me, sa.getHostCard(), str(r, "card"))) { continue; }
-            if (!anyOf(me, r.get("until"))) { note(me, "hold " + sa.getHostCard().getName()); return true; }
+            if (!anyOf(me, r.get("until"), sa, null)) { note(me, "hold " + sa.getHostCard().getName()); return true; }
         }
         return false;
     }
@@ -295,15 +296,18 @@ public final class GenericPilot {
     // ---- conditions ----------------------------------------------------------------------------------------------
 
     /** One set of conditions, or a list of sets of which one is enough. An empty set is never true. */
-    private static boolean anyOf(final Player me, final Object until) {
+    private static boolean anyOf(final Player me, final Object until, final SpellAbility paying, final Card attacker) {
         for (final Object o : until instanceof List ? list(until) : List.of(map(until))) {
-            if (!map(o).isEmpty() && conditions(me, map(o))) { return true; }
+            if (!map(o).isEmpty() && conditions(me, map(o), paying, attacker)) { return true; }
         }
         return false;
     }
 
     /** Every condition named in the rule must be true. Unknown ones are an error, so a typo can't pass as a rule. */
-    private static boolean conditions(final Player me, final Map<String, Object> r) {
+    private static boolean conditions(final Player me, final Map<String, Object> r) { return conditions(me, r, null, null); }
+
+    /** paying: the spell a hold rule is about. attacker: the creature a stayHome rule is about. Null in every other rule. */
+    private static boolean conditions(final Player me, final Map<String, Object> r, final SpellAbility paying, final Card attacker) {
         final PhaseHandler ph = me.getGame().getPhaseHandler();
         for (final Map.Entry<String, Object> e : r.entrySet()) {
             final Object v = e.getValue();
@@ -315,6 +319,8 @@ public final class GenericPilot {
                 case "inPlayAny": ok = false;
                     for (final Object o : list(v)) { for (final Card c : me.getCardsIn(ZoneType.Battlefield)) { ok |= matches(me, c, (String) o); } }
                     break;
+                case "spare": ok = spare(me, list(v), paying); break;
+                case "attackCouldKill": ok = attackCouldKill(me, attacker) == "yes".equals(v); break;
                 case "notInPlay": ok = !inPlay(me, (String) v); break;
                 case "myCreaturesAtLeast": ok = me.getCreaturesInPlay().size() >= num(v); break;
                 case "myCreaturesAtMost": ok = me.getCreaturesInPlay().size() <= num(v); break;
@@ -335,6 +341,41 @@ public final class GenericPilot {
             if (!ok) { return false; }
         }
         return true;
+    }
+
+    /** We can give up one of these cards or groups: it isn't protected, and paying for the spell doesn't use it up, as it can a Treasure. */
+    private static boolean spare(final Player me, final List<Object> what, final SpellAbility paying) {
+        final List<Card> spare = new ArrayList<>();
+        for (final Card c : me.getCardsIn(ZoneType.Battlefield)) {
+            for (final Object o : what) { if (!isProtected(me, c) && matches(me, c, (String) o)) { spare.add(c); break; } }
+        }
+        if (spare.isEmpty() || paying == null) { return !spare.isEmpty(); }
+        paying.setActivatingPlayer(me);
+        final CardCollection used = ComputerUtilMana.getManaSourcesToPayCost(
+                ComputerUtilMana.calculateManaCost(paying.getPayCosts(), paying, me, true, 0, false), paying, me, false);
+        if (used == null) { return true; } // it can't be paid for, so it won't be cast anyway
+        for (final Card c : spare) { if (!used.contains(c) || !usedUp(c)) { return true; } }
+        return false;
+    }
+
+    /** Making mana with this card costs us the card. */
+    private static boolean usedUp(final Card c) {
+        for (final SpellAbility m : c.getManaAbilities()) { if (m.getPayCosts() == null || !m.getPayCosts().hasSpecificCostType(CostSacrifice.class)) { return false; } }
+        return true;
+    }
+
+    /** What attacks the same player as this creature is enough to kill them if unblocked, without the card we'd have to give up. */
+    private static boolean attackCouldKill(final Player me, final Card attacker) {
+        if (attacker == null) { throw new IllegalArgumentException("attackCouldKill only works in a stayHome rule"); }
+        final Combat combat = me.getGame().getCombat();
+        final GameEntity target = combat == null ? null : combat.getDefenderByAttacker(attacker);
+        if (!(target instanceof Player)) { return false; }
+        final CardCollection others = new CardCollection(me.getCardsIn(ZoneType.Battlefield));
+        others.remove(attacker);
+        final List<Card> lost = giveUp(me, others, 1);
+        int damage = 0;
+        for (final Card c : combat.getAttackersOf(target)) { if (lost == null || !lost.contains(c)) { damage += Math.max(0, c.getNetCombatDamage()); } }
+        return damage >= ((Player) target).getLife();
     }
 
     /** How many creatures arrived on our side this turn, not counting the commander. */
@@ -390,7 +431,14 @@ public final class GenericPilot {
     }
 
     private static CardCollection sacrificeNow(final Player me, final CardCollectionView options, final int amount) {
-        if (!active(me) || amount < 1 || !plan(me).containsKey("sacrificeFirst")) { return null; }
+        if (!active(me)) { return null; }
+        final CardCollection out = giveUp(me, options, amount);
+        if (out != null) { note(me, "sacrifice " + out); }
+        return out;
+    }
+
+    private static CardCollection giveUp(final Player me, final CardCollectionView options, final int amount) {
+        if (amount < 1 || !plan(me).containsKey("sacrificeFirst")) { return null; }
         final List<Card> pick = new ArrayList<>();
         for (final Object o : list(plan(me).get("sacrificeFirst"))) {
             for (final Card c : options) { if (!pick.contains(c) && !isProtected(me, c) && matches(me, c, (String) o)) { pick.add(c); } }
@@ -401,9 +449,7 @@ public final class GenericPilot {
         rest.sort(Comparator.comparingInt((Card c) -> forcedLoss(me, c)).thenComparingInt(c -> c.isToken() ? 0 : 1).thenComparingInt(Card::getCMC));
         pick.addAll(rest);
         if (pick.size() < amount) { return null; }
-        final CardCollection out = new CardCollection(pick.subList(0, amount));
-        note(me, "sacrifice " + out);
-        return out;
+        return new CardCollection(pick.subList(0, amount));
     }
 
     /** Cheap cards first, then a land we can spare, then expensive cards, then lands we need, then protected cards. */
@@ -519,7 +565,7 @@ public final class GenericPilot {
         if (!active(me)) { return; }
         for (final Object o : list(map(plan(me).get("attack")).get("stayHome"))) {
             for (final Card c : new ArrayList<>(CardLists.filterControlledBy(combat.getAttackers(), me))) {
-                if (matches(me, c, str(map(o), "card")) && !anyOf(me, map(o).get("until"))) { combat.removeFromCombat(c); note(me, "stay home " + c.getName()); }
+                if (matches(me, c, str(map(o), "card")) && !anyOf(me, map(o).get("until"), null, c)) { combat.removeFromCombat(c); note(me, "stay home " + c.getName()); }
             }
         }
         if (!onePerOpponent(me)) { return; }
