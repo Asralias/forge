@@ -47,6 +47,8 @@ export interface PageActions {
   askStackMenu(itemKey: number): void;
   stackYield(itemKey: number, action: YieldAction): void;
   autoYieldTop(yes: boolean): void;
+  /** Ours: notes something the computer did wrong, in the saved game. */
+  badMove(text: string): void;
   say(text: string): void;
   giveSeat(from: string, to: string): void;
   dropPlayer(name: string): void;
@@ -207,6 +209,7 @@ export function createActions(send: Send): PageActions {
     askStackMenu: key => send({ t: 'stackMenu', key }),
     stackYield: (key, action) => send({ t: 'stackYield', key, action }),
     autoYieldTop: yes => send({ t: 'autoYieldTop', yes }),
+    badMove: text => send({ t: 'badMove', text }),
     say: text => send({ t: 'chat', text }),
     giveSeat: (from, to) => send({ t: 'giveSeat', from, to }),
     dropPlayer: name => send({ t: 'dropPlayer', name }),

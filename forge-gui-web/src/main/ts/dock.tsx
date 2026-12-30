@@ -73,6 +73,8 @@ export function Dock({ model, actions, rename }: { model: Model; actions: Action
   const watching = people.filter(p => p.doing === 'watching').length;
   const seated = people.filter(p => p.doing !== 'watching');
   const tints = chatTints(model);
+  // Ours: only this computer can connect, so there is nobody to list or chat to
+  if (people.length < 2) return null;
   if (!inMatch && !open) {
     const unread = unreadSince(model.chat, lastSeen.current, model.playerName);
     const bar = (

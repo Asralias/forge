@@ -45,6 +45,7 @@ import io.netty.util.concurrent.GlobalEventExecutor;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -117,7 +118,8 @@ public final class WebServer implements AutoCloseable, IHasForgeLog {
                         ch.pipeline().addLast(new HttpServerCodec(), new HttpObjectAggregator(1 << 20), new AccessGate());
                     }
                 });
-        channel = b.bind(port).sync().channel();
+        // Ours: only browsers on this computer can connect. Forge itself listens on every network
+        channel = b.bind(InetAddress.getLoopbackAddress(), port).sync().channel();
     }
 
     public int port() {

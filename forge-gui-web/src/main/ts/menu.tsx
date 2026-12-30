@@ -14,9 +14,12 @@ import type { Model } from './model';
 import { t } from './text';
 import { rememberAvatar, rememberedAvatar, rememberedSleeve } from './identity';
 import { CampaignMenu } from './campaigns';
+import { OurModes } from './ours/start';
 
 /** Matches the server's limit (WebSession.MAX_NAME_LENGTH), so the field stops before the server would refuse the name. */
 const MAX_NAME_LENGTH = 24;
+/** Ours: only this computer can connect, so its browser always hosts and is not asked. */
+const OFFER_HOST_CHOICE = false;
 
 export function Menu({ model, actions }: { model: Model; actions: Actions }) {
   const choosing = ui.menuChoice;
@@ -50,15 +53,7 @@ export function Menu({ model, actions }: { model: Model; actions: Actions }) {
         {choosing && <Chooser who={choosing} model={model} actions={actions} back={() => setChoosing(null)} />}
         <div class="start-step" hidden={!!choosing}>
           <SetupHead trail={[{ label: t('lblStart') }]} title={t('lblWebMenuHowToPlay')} />
-          <div class="modes">
-            <Mode id="play" name={t('lblWebMenuVersusAi')} blurb={t('lblWebMenuVersusAiBlurb')} onClick={() => setChoosing('play')} />
-            <Mode id="multiplayer" name={t('lblWebMenuWithFriends')} blurb={t('lblWebMenuWithFriendsBlurb')} onClick={() => setChoosing('friends')} />
-            <Mode id="editor" name={t('lblWebMenuManageDecks')} blurb={t('lblWebMenuDecksBlurb')}
-              onClick={() => {
-                changeUi(u => { u.browse = { format: 'Constructed' }; });
-                actions.browseFormat('Constructed');
-              }} />
-          </div>
+          <OurModes actions={actions} />
         </div>
         <p class={model.error ? 'menu-note bad' : 'menu-note'}>{model.error ?? ''}</p>
       </div>
@@ -152,7 +147,7 @@ const MODE_ICONS: Record<string, ComponentChildren> = {
 };
 
 /** An entry on the start page, drawn as a plaque. Its card art covers the drawn pattern once the art has loaded. */
-function Mode({ id, name, blurb, onClick }: {
+export function Mode({ id, name, blurb, onClick }: {
   id: string; name: string; blurb: string; onClick?: () => void;
 }) {
   const art = useArt(MENU_ART[id]);
@@ -219,7 +214,7 @@ export function NamePrompt({ model, actions, initial = '', cancel }: {
               onInput={e => setValue(e.currentTarget.value)} />
           </div>
         </div>
-        {offerHost && (
+        {OFFER_HOST_CHOICE && offerHost && (
           <label class="host-box">
             <input type="checkbox" checked={takeHost} onChange={e => setTakeHost(e.currentTarget.checked)} />
             <span class="host-text">
