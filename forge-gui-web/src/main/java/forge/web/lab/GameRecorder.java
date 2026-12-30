@@ -10,6 +10,7 @@ import forge.game.GameLogEntry;
 import forge.game.card.Card;
 import forge.game.event.GameEventGameFinished;
 import forge.game.event.GameEventTurnBegan;
+import forge.game.player.GameLossReason;
 import forge.game.player.Player;
 import forge.game.zone.ZoneType;
 import forge.item.PaperCard;
@@ -49,6 +50,8 @@ public final class GameRecorder implements IHasForgeLog {
     private final Map<Player, Boolean> people = new LinkedHashMap<>();
     private final List<Map<String, Object>> notes = new ArrayList<>();
     private boolean finished;
+    /** Set once the table is left with the game still running. Closing the table then ends the game as a draw, which is not its result. */
+    private volatile boolean left;
 
     private GameRecorder(final Game game) {
         this.game = game;
@@ -85,6 +88,7 @@ public final class GameRecorder implements IHasForgeLog {
     public static void leaving(final Game game) {
         final GameRecorder now = current;
         if (now != null && now.game == game) {
+            now.left = true;
             now.save();
         }
     }
@@ -112,10 +116,11 @@ public final class GameRecorder implements IHasForgeLog {
 
     @Subscribe
     public void onFinished(final GameEventGameFinished event) {
-        // Leaving a table also ends its game, as a draw. That game was already saved as unfinished
-        if (game.getOutcome() != null && !game.getOutcome().isDraw()) {
-            finished = true;
+        // Leaving a table also ends its game. That game was already saved as unfinished
+        if (left) {
+            return;
         }
+        finished = game.getOutcome() != null;
         save();
     }
 
@@ -197,7 +202,8 @@ public final class GameRecorder implements IHasForgeLog {
             one.put("deck", deck.getName());
             one.put("commander", cards(deck.get(DeckSection.Commander)).stream().map(c -> c.substring(c.indexOf(' ') + 1)).toList());
             one.put("life", p.getLife());
-            if (p.getOutcome() != null && finished) {
+            // A player can be out of a pod long before it ends, so this is written as soon as it is known
+            if (p.getOutcome() != null && (finished || p.getOutcome().lossState != GameLossReason.IntentionalDraw)) {
                 one.put("won", p.getOutcome().hasWon());
                 one.put("result", hideNames(String.valueOf(p.getOutcome())));
                 if (p.getOutcome().hasWon()) {
