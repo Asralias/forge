@@ -125,7 +125,7 @@ public class GameRecorderTest {
             }
             GuiBase.getInterface().invokeInEdtAndWait(local::shutdown);
             WebHubTest.awaitTrue(game::isGameOver, "the game did not end");
-            Assert.assertTrue(GameRecorder.badMove(game, "Web Player: a late note"));
+            Assert.assertTrue(GameRecorder.badMove(game, "Web Player: a late note in AdditionalWeb Player's combat"));
         });
         final JsonObject game = saved();
         Assert.assertEquals(game.get("status").getAsString(), "unfinished");
