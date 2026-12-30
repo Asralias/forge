@@ -300,7 +300,8 @@ function Plate({ seat, index, lobby, format, actions, leaving, joinable, avatarC
               ? <SeatKind ai={seat.type === 'AI'} name={kindName(seat.type)} aiHint={t('lblWebLobbyAiPlaysSeat')} other={t('lblWebLobbyOpenForPlayer')}
                 otherHint={t('lblWebLobbyOpenForPlayerHint')} toAi={() => actions.aiSeat(index)} toOther={() => actions.openSeat(index)} />
               : <span class="kind">{mine ? t(KIND.LOCAL) : kindName(seat.type)}</span>}
-          {seat.aiProfile && <PlayStyle profile={seat.aiProfile} profiles={lobby.aiProfiles}
+          {/* Ours: your own seat has a playstyle while the computer plays it */}
+          {seat.aiProfile && (!mine || (watchable && ui.spectate)) && <PlayStyle profile={seat.aiProfile} profiles={lobby.aiProfiles}
             change={lobby.host && seat.mayEdit ? aiProfile => actions.setSeat(index, { aiProfile }) : null} />}
           {seat.role && <span class={`role ${seat.role}`}>{t(seat.role === 'archenemy' ? 'lblArchenemy' : 'lblWebLobbyHero')}</span>}
           {lobby.host && seat.role === 'hero' && (
