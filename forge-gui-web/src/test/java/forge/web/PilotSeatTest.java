@@ -111,6 +111,13 @@ public class PilotSeatTest {
         return n;
     }
 
+    // Fails if the plan shown before a game isn't the one that fits the deck, or a deck without one shows a plan
+    @Test
+    public void thePlanIsKnownBeforeTheGame() {
+        Assert.assertEquals(GenericPilot.planFor(TestDecks.of("Any name", "Grizzly Bears", 20, "Forest", 20)), "BearPlan");
+        Assert.assertNull(GenericPilot.planFor(TestDecks.of("Unplanned", "Scryb Sprites", 20, "Forest", 20)));
+    }
+
     // Fails if the pilot's profile differs from Default, so that only its plans change how it plays, or a random profile can pick it
     @Test
     public void thePilotStartsFromTheDefaultProfile() throws IOException {

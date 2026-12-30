@@ -1,6 +1,7 @@
 package forge.web.lobby;
 
 import forge.ai.AiProfileUtil;
+import forge.ai.pilot.GenericPilot;
 import forge.deck.CardPool;
 import forge.deck.CommanderBracketCalculator;
 import forge.deck.CommanderOptions;
@@ -651,12 +652,20 @@ public final class Lobby {
                         : deck.getCommanders().get(0).getImageKey(false),
                 deck == null || format() != GameType.Commander ? null : DeckFacts.bracketOf(deck),
                 teams(lobby) > 0 ? slot.getTeam() : null, commanderChoices(index, mayEdit, deck),
-                slot.getType() == LobbySlotType.AI || isHostsOwn(index) ? aiProfile(slot) : null);
+                slot.getType() == LobbySlotType.AI || isHostsOwn(index) ? aiProfile(slot) : null, plan(slot, index, deck));
     }
 
     /** Ours: the host can watch the computer play their own seat, so that seat has a playstyle too. */
     private boolean isHostsOwn(final int index) {
         return local.isHost() && index == local.webSeat();
+    }
+
+    /** Ours: the pilot's plan for a seat it plays, or nothing when it doesn't play the seat or there is no deck yet. */
+    private String plan(final LobbySlot slot, final int index, final Deck deck) {
+        if (deck == null || slot.getType() != LobbySlotType.AI && !isHostsOwn(index) || !GenericPilot.PROFILE.equals(aiProfile(slot))) {
+            return null;
+        }
+        return StringUtils.defaultString(GenericPilot.planFor(deck));
     }
 
     /** A computer seat with no playstyle of its own uses the one named in the settings, as GameLobby does. */

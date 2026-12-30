@@ -9,6 +9,7 @@ import forge.ai.ComputerUtilMana;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
 import forge.deck.CardPool;
+import forge.deck.Deck;
 import forge.deck.DeckSection;
 import forge.game.GameEntity;
 import forge.game.ability.AbilityKey;
@@ -104,15 +105,18 @@ public final class GenericPilot {
         if (hero != null) { return p.getName().equals(hero) ? heroSeat : null; }
         final LobbyPlayer who = p.getRegisteredPlayer().getPlayer(); // the seat's own, also while somebody else controls its turn
         if (!(who instanceof LobbyPlayerAi) || !PROFILE.equals(((LobbyPlayerAi) who).getAiProfile())) { return null; }
-        return SEATS.computeIfAbsent(who, k -> choosePlan(p));
+        return SEATS.computeIfAbsent(who, k -> choosePlan(p.getRegisteredPlayer().getDeck()));
     }
 
-    private static Seat choosePlan(final Player p) {
+    /** The name of the plan the pilot would follow with this deck, or null when none fits. The app shows it before a game. */
+    public static String planFor(final Deck deck) { return choosePlan(deck).planName; }
+
+    private static Seat choosePlan(final Deck cards) {
         final Seat seat = new Seat();
         double best = 0;
         try {
             final Set<String> deck = new HashSet<>();
-            for (final Map.Entry<DeckSection, CardPool> section : p.getRegisteredPlayer().getDeck()) {
+            for (final Map.Entry<DeckSection, CardPool> section : cards) {
                 for (final Map.Entry<PaperCard, Integer> c : section.getValue()) { deck.add(c.getKey().getName()); }
             }
             final List<Path> files = new ArrayList<>();

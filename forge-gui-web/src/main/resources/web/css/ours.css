@@ -8,3 +8,5 @@
   border: 1px solid rgb(255 255 255 / .25); border-radius: 8px; padding: 8px 10px; }
 /* Forge's own rule for this loses to .backdrop, so the paste box opened behind the deck list */
 .backdrop.importer-back { z-index: 70; }
+.ours-plan { margin: 0; color: var(--muted); font-size: 13px; }
+.ours-noplan { margin: 0; color: #ff9d6e; font-size: 13px; font-weight: 600; }
