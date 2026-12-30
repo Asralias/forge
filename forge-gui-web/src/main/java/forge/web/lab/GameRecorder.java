@@ -64,10 +64,9 @@ public final class GameRecorder implements IHasForgeLog {
         }
     }
 
-    /** The folder games are saved in: the forge.web.gamesDir property, or a games folder beside Forge's own files. */
+    /** The folder games are saved in: see LabFolders, or a games folder beside Forge's own files. */
     public static Path folder() {
-        final String set = System.getProperty("forge.web.gamesDir", "").trim();
-        return Path.of(set.isEmpty() ? ForgeConstants.ASSETS_DIR + "games" : set).toAbsolutePath().normalize();
+        return LabFolders.find("forge.web.gamesDir", "games", ForgeConstants.ASSETS_DIR + "games");
     }
 
     /** Starts recording a game. Called when the table's own seat opens it. */
