@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -125,7 +126,7 @@ public class GameRecorderTest {
             }
             GuiBase.getInterface().invokeInEdtAndWait(local::shutdown);
             WebHubTest.awaitTrue(game::isGameOver, "the game did not end");
-            Assert.assertTrue(GameRecorder.badMove(game, "Web Player: a late note in AdditionalWeb Player's combat"));
+            Assert.assertTrue(GameRecorder.badMove(game, "Web Player: a late note in AdditionalWeb Player's combat. WEB player loses 3 life."));
         });
         final JsonObject game = saved();
         Assert.assertEquals(game.get("status").getAsString(), "unfinished");
@@ -141,7 +142,7 @@ public class GameRecorderTest {
             }
         }
         Assert.assertEquals(computers, 3);
-        Assert.assertFalse(game.toString().contains("Web Player"), "the player's name was saved");
+        Assert.assertFalse(game.toString().toLowerCase(Locale.ROOT).contains("web player"), "the player's name was saved");
     }
 
     // Fails if a game played to its end is not saved as finished, with a winner
@@ -165,7 +166,7 @@ public class GameRecorderTest {
         Assert.assertEquals(seat(game, false).get("ai").getAsString(), "standard");
         final JsonArray log = game.getAsJsonArray("log");
         Assert.assertFalse(log.isEmpty());
-        Assert.assertFalse(game.toString().contains("Web Player"), "the player's name was saved");
+        Assert.assertFalse(game.toString().toLowerCase(Locale.ROOT).contains("web player"), "the player's name was saved");
     }
 
     // Fails if a game that really ends as a draw is taken for one that was left
