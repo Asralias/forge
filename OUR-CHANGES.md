@@ -17,6 +17,8 @@ Forge is licensed under GPL v3, and so is this. If the app is ever shared, its s
 | `forge-ai/src/main/java/forge/ai/pilot/GenericPilot.java` | The pilot: plays a computer seat by the plan for its deck. The same file is in the private training kit, so change both together |
 | `forge-gui/res/ai/My pilot.ai` | Makes the pilot a choice for a seat. A copy of `Default.ai`, and a test checks that it stays one |
 | `forge-gui-web/src/main/java/forge/web/lab/PilotPlans.java` | Where the pilot finds its plans |
+| `forge-gui-web/src/main/java/forge/web/lab/LabFolders.java` | Where games are saved and plans are read, the same however the app is started |
+| `forge-gui-web/src/test/java/forge/web/lab/LabFoldersTest.java` | Tests that |
 | `forge-gui-web/src/test/java/forge/web/PilotSeatTest.java` | Tests the pilot in several seats at once |
 | `forge-gui-web/src/test/java/forge/web/GameRecorderTest.java` | Tests what a saved game says |
 | `OUR-CHANGES.md` | This list |
@@ -60,6 +62,6 @@ Seats are called Seat 1, Seat 2 and so on. The name you play under is never writ
 ## The pilot
 
 Each computer seat is set to **Standard AI** or **My pilot**. Forge's other styles (Cautious, Reckless, Experimental, Hard and Hardest) are still in `forge-gui/res/ai`, but the seat menu doesn't offer them, because a saved game would call them `standard` too. Standard AI plays as it did before the pilot was added.
-The pilot reads one `.json` file per plan from `plans` in Forge's user folder, or from the folder in `-Dforge.web.plansDir=<folder>`. Plans describe private decks, so none are kept here.
+The pilot reads one `.json` file per plan from `plans` in Forge's user folder. `commander-lab.properties` beside `res` can name other folders for `plans` and `games`, and the first that exists is used. `-Dforge.web.plansDir=<folder>` and `-Dforge.web.gamesDir=<folder>` win over both. Plans describe private decks, so none are kept here.
 It picks the plan whose cards fit the seat's deck best, whatever the deck is called. At least 80% of the cards the plan has rules for must be in the deck.
 With no plan, or if the pilot fails, the standard AI plays that seat.

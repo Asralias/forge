@@ -10,10 +10,9 @@ public final class PilotPlans {
     private PilotPlans() {
     }
 
-    /** The folder plans are read from: the forge.web.plansDir property, or a plans folder beside the player's decks. */
+    /** The folder plans are read from: see LabFolders, or a plans folder beside the player's decks. */
     public static Path folder() {
-        final String set = System.getProperty("forge.web.plansDir", "").trim();
-        return Path.of(set.isEmpty() ? ForgeConstants.USER_DIR + "plans" : set).toAbsolutePath().normalize();
+        return LabFolders.find("forge.web.plansDir", "plans", ForgeConstants.USER_DIR + "plans");
     }
 
     public static void setUp() {
