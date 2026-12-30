@@ -38,7 +38,8 @@ The rest are under `forge-gui-web/src/main/`.
 | `java/forge/web/deck/DeckImport.java` | One line that calls `OurLists` |
 | `java/forge/web/WebMain.java` | One line that tells the pilot where its plans are |
 | `ts/menu.tsx` | Shows our two buttons in place of Forge's list |
-| `ts/lobby/lobby.tsx` | Shows our switch in place of Forge's options, with no way to add or remove a seat. Default is shown as Standard AI, beside My pilot |
+| `ts/lobby/lobby.tsx` | Shows our switch in place of Forge's options, with no way to add or remove a seat. The only ways to play offered for a seat are Standard AI (Forge's Default) and My pilot, also for your own seat while you spectate |
+| `java/forge/web/lobby/Lobby.java` | Your own seat has a playstyle, for when the computer plays it |
 | `ts/deck/deckfinder.tsx` | Your decks show for a computer seat, and there is no format to pick |
 | `ts/dock.tsx` | No player list when you are the only one connected |
 | `ts/main.ts`, `ts/actions.ts` | Connect the parts above |
@@ -58,7 +59,7 @@ Seats are called Seat 1, Seat 2 and so on. The name you play under is never writ
 
 ## The pilot
 
-Each computer seat is set to **Standard AI**, **My pilot** or one of Forge's other styles. Standard AI plays as it did before the pilot was added.
+Each computer seat is set to **Standard AI** or **My pilot**. Forge's other styles (Cautious, Reckless, Experimental, Hard and Hardest) are still in `forge-gui/res/ai`, but the seat menu doesn't offer them, because a saved game would call them `standard` too. Standard AI plays as it did before the pilot was added.
 The pilot reads one `.json` file per plan from `plans` in Forge's user folder, or from the folder in `-Dforge.web.plansDir=<folder>`. Plans describe private decks, so none are kept here.
 It picks the plan whose cards fit the seat's deck best, whatever the deck is called. At least 80% of the cards the plan has rules for must be in the deck.
 With no plan, or if the pilot fails, the standard AI plays that seat.

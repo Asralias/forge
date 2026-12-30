@@ -651,7 +651,12 @@ public final class Lobby {
                         : deck.getCommanders().get(0).getImageKey(false),
                 deck == null || format() != GameType.Commander ? null : DeckFacts.bracketOf(deck),
                 teams(lobby) > 0 ? slot.getTeam() : null, commanderChoices(index, mayEdit, deck),
-                slot.getType() == LobbySlotType.AI ? aiProfile(slot) : null);
+                slot.getType() == LobbySlotType.AI || isHostsOwn(index) ? aiProfile(slot) : null);
+    }
+
+    /** Ours: the host can watch the computer play their own seat, so that seat has a playstyle too. */
+    private boolean isHostsOwn(final int index) {
+        return local.isHost() && index == local.webSeat();
     }
 
     /** A computer seat with no playstyle of its own uses the one named in the settings, as GameLobby does. */
@@ -853,6 +858,8 @@ public final class Lobby {
             } else if (i != local.webSeat()) {
                 openSeat(i);
                 continue;
+            } else if (StringUtils.isNotEmpty(seat.aiProfile())) {
+                setAiProfile(i, seat.aiProfile()); // Ours: how the computer plays the host's own seat
             }
             setAvatar(i, seat.avatar());
             setSleeve(i, seat.sleeve());
@@ -1189,7 +1196,7 @@ public final class Lobby {
     /** Sets how a computer seat plays. Only the host can do this. */
     public void setAiProfile(final int index, final String profile) {
         final GameLobby lobby = host();
-        if (lobby == null || index < 0 || index >= lobby.getNumberOfSlots() || lobby.getSlot(index).getType() != LobbySlotType.AI
+        if (lobby == null || index < 0 || index >= lobby.getNumberOfSlots() || (lobby.getSlot(index).getType() != LobbySlotType.AI && !isHostsOwn(index))
                 || !AiProfileUtil.getAvailableProfiles().contains(profile)) {
             return;
         }

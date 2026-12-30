@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import forge.ai.AiProfileUtil;
 import forge.ai.pilot.GenericPilot;
 import forge.deck.Deck;
+import forge.gui.GuiBase;
 import forge.localinstance.properties.ForgeConstants;
 import org.testng.Assert;
 import org.testng.annotations.AfterClass;
@@ -71,6 +72,43 @@ public class PilotSeatTest {
         final JsonObject none = seats.get("Unplanned").getAsJsonObject("pilot");
         Assert.assertFalse(none.has("plan"));
         Assert.assertTrue(none.get("trouble").getAsString().startsWith("no plan"));
+    }
+
+    // Fails if the pilot can't play the host's own seat, or loses it in the next game of the match, or the saved game doesn't say so
+    @Test(timeOut = 360000)
+    public void thePilotPlaysTheHostsOwnSeat() throws Exception {
+        final Path own = Files.createTempDirectory("ownseat");
+        System.setProperty("forge.web.gamesDir", own.toString());
+        try {
+            GameRecorderTest.play(List.of(TestDecks.of("Islands", "Island", 14)), "Default", TestDecks.of("Mine", "Grizzly Bears", 20, "Forest", 20), true, (local, game, browser) -> {
+                local.hostedLobby().getSlot(local.webSeat()).setAiProfile(GenericPilot.PROFILE);
+                GuiBase.getInterface().invokeInEdtAndWait(local::spectate);
+                WebHubTest.awaitTrue(game::isGameOver, "the first game did not end");
+                WebHubTest.awaitTrue(() -> seats(own, "Mine") == 1, "the first game was not saved with the pilot in the host's seat");
+                Thread.sleep(1100); // files are named to the second
+                local.continueMatch();
+                WebHubTest.awaitTrue(() -> seats(own, "Mine") == 2, "the pilot did not keep the host's seat in the next game");
+            });
+        } finally {
+            System.setProperty("forge.web.gamesDir", games.toString());
+        }
+    }
+
+    /** How many saved games say that the pilot played this deck by its plan, and used a rule. */
+    private static int seats(final Path folder, final String deck) {
+        int n = 0;
+        try (Stream<Path> files = Files.list(folder)) {
+            for (final Path f : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                for (final var e : JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonArray("players")) {
+                    final JsonObject p = e.getAsJsonObject();
+                    if (p.get("deck").getAsString().equals(deck) && p.has("ai") && p.get("ai").getAsString().equals("My pilot " + GenericPilot.VERSION)
+                            && p.getAsJsonObject("pilot").has("plan") && p.getAsJsonObject("pilot").getAsJsonArray("rulesUsed").size() > 0) { n++; }
+                }
+            }
+        } catch (final IOException | RuntimeException e) {
+            return 0; // the file is being written
+        }
+        return n;
     }
 
     // Fails if the pilot's profile differs from Default, so that only its plans change how it plays, or a random profile can pick it
