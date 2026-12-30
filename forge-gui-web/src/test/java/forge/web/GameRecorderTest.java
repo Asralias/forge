@@ -25,6 +25,8 @@ import org.testng.annotations.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -66,12 +68,18 @@ public class GameRecorderTest {
         throw new AssertionError("no such seat");
     }
 
-    private interface Body {
+    interface Body {
         void run(NetplaySeat local, Game game, TestBrowser browser) throws Exception;
     }
 
     /** One person and the given number of computers. */
     private static void play(final int computers, final Deck web, final boolean answers, final Body body) throws Exception {
+        play(Collections.nCopies(computers, TestDecks.of("Bears", "Grizzly Bears", 20, "Forest", 20)), "Default", web, answers, body);
+    }
+
+    /** One person, and a computer with the given AI profile for each of the given decks. */
+    static void play(final List<Deck> theirs, final String profile, final Deck web, final boolean answers, final Body body) throws Exception {
+        final int computers = theirs.size();
         final NetplaySeat local = new NetplaySeat();
         final WebGuiGame gui = new WebGuiGame(PlayerSettings.saved());
         final TestBrowser browser = new TestBrowser(gui, answers);
@@ -82,13 +90,15 @@ public class GameRecorderTest {
                 while (local.hostedLobby().getNumberOfSlots() < computers + 1) {
                     local.hostedLobby().addSlot();
                 }
+                final Iterator<Deck> next = theirs.iterator();
                 for (int i = 0; i < computers + 1; i++) {
                     final LobbySlot slot = local.hostedLobby().getSlot(i);
                     if (i != local.webSeat()) {
                         slot.setType(LobbySlotType.AI);
                         slot.setName("Computer " + i);
+                        slot.setAiProfile(profile);
                     }
-                    slot.setDeck(i == local.webSeat() ? web : TestDecks.of("Bears", "Grizzly Bears", 20, "Forest", 20));
+                    slot.setDeck(i == local.webSeat() ? web : next.next());
                     slot.setIsReady(true);
                 }
                 local.prepare().run();
@@ -152,6 +162,7 @@ public class GameRecorderTest {
         Assert.assertEquals(game.get("winner").getAsString(), seat(game, false).get("seat").getAsString());
         Assert.assertTrue(seat(game, false).get("won").getAsBoolean());
         Assert.assertFalse(seat(game, true).get("won").getAsBoolean());
+        Assert.assertEquals(seat(game, false).get("ai").getAsString(), "standard");
         final JsonArray log = game.getAsJsonArray("log");
         Assert.assertFalse(log.isEmpty());
         Assert.assertFalse(game.toString().contains("Web Player"), "the player's name was saved");

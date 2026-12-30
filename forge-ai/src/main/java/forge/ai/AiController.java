@@ -21,6 +21,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 
 import forge.ai.AiCardMemory.MemorySet;
+import forge.ai.pilot.GenericPilot;
 import forge.ai.ability.ChangeZoneAi;
 import forge.ai.ability.CountersRemoveAi;
 import forge.ai.ability.LearnAi;
@@ -305,6 +306,7 @@ public class AiController {
     }
 
     public boolean checkETBEffects(final Card card, final SpellAbility sa, final ApiType api) {
+        if (GenericPilot.worthCasting(player, card)) { return true; } // Ours: pilot hook
         boolean reset = false;
         if (card.getCastSA() == null) {
             // for xPaid stuff
@@ -1973,6 +1975,7 @@ public class AiController {
             AITimeoutTracker.end(id);
         }
 
+        GenericPilot.adjustAttack(attacker, combat); // Ours: pilot hook
         // Per CR 508.1d, the decision to pay attack costs (e.g. Propaganda)
         // is made at declaration time. Remove attackers the AI can't pay for.
         // Correctness-critical and cheap, so it also runs when the deadline fired (outside the armed region).
@@ -2035,6 +2038,8 @@ public class AiController {
                 SimAudit.checkpoint(game, player);
             }
             forgetOldFailedCasts();
+            final SpellAbility own = GenericPilot.playFirst(player); // Ours: pilot hook
+            if (own != null) { return singleSpellAbilityList(own); }
             final List<SpellAbility> chosen = chooseSpellAbilityToPlayImpl();
             if (SimAudit.ENABLED) {
                 SimAudit.afterChoice(game, player, chosen);
@@ -2564,6 +2569,7 @@ public class AiController {
         if (saList.isEmpty()) {
             saList = ComputerUtilAbility.getSpellAbilities(cards, player);
         }
+        saList.removeIf(sa -> GenericPilot.held(player, sa)); // Ours: pilot hook
         if (!evokedOnStack.isEmpty()) {
             // a second Solitude cast while the triggers of the first are on the stack: let them resolve and look again
             saList.removeIf(sa -> sa.isSpell() && sa.getHostCard() != null && evokedOnStack.contains(sa.getHostCard().getName()));
@@ -2757,6 +2763,7 @@ public class AiController {
             List<SpellAbility> approved = chooseSpellAbilitiesToPlayFromList(saList, true,
                     mcCfg == null ? 1 : discover ? mcCfg.maxCandidates * 2 : mcCfg.maxCandidates, discover ? extras : null);
             approved = fuelPlaysFirst(approved, extras);
+            approved = GenericPilot.order(player, approved); // Ours: pilot hook
             if (discover) {
                 approved = FlatMonteCarloPicker.diversify(approved, mcCfg.maxCandidates);
             }

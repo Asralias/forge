@@ -4,6 +4,7 @@ import com.google.common.collect.*;
 import forge.LobbyPlayer;
 import forge.StaticData;
 import forge.ai.ability.ProtectAi;
+import forge.ai.pilot.GenericPilot;
 import forge.ai.ability.PutStickerAi;
 import forge.ai.simulation.*;
 import forge.card.CardStateName;
@@ -362,6 +363,8 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public CardCollectionView choosePermanentsToSacrifice(SpellAbility sa, int min, int max, CardCollectionView validTargets, String message) {
+        final CardCollectionView planned = min > 0 ? GenericPilot.sacrifice(player, validTargets, min) : null; // Ours: pilot hook
+        if (planned != null) { return planned; }
         final CardCollectionView sacrificed = ComputerUtil.choosePermanentsToSacrifice(player, validTargets, max, sa, false, min == 0);
         if (sacrificed != null && min == 0 && max > 1 && forge.ai.ability.SacrificeWorth.applies(sa)) {
             return forge.ai.ability.MayDecisions.limitSacrifices(player, sa, sacrificed); // "any number": not all of them
