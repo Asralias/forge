@@ -28,7 +28,7 @@ All are under `forge-gui-web/src/main/`.
 | `java/forge/web/console/ServerConsole.java` | No invite links, port forwarding or host password in the window |
 | `java/forge/web/WebSession.java` | Handles the Bad move message |
 | `java/forge/web/protocol/FromBrowser.java` | Defines the Bad move message |
-| `java/forge/web/match/NetplaySeat.java` | Starts the recorder when a game opens, and saves when one is left early |
+| `java/forge/web/match/NetplaySeat.java` | Starts the recorder once the table knows its game, and saves when one is left early |
 | `java/forge/web/deck/DeckImport.java` | One line that calls `OurLists` |
 | `ts/menu.tsx` | Shows our two buttons in place of Forge's list |
 | `ts/lobby/lobby.tsx` | Shows our switch in place of Forge's options, with no way to add or remove a seat |
