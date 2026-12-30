@@ -32,7 +32,7 @@ function BadMove({ actions }: { actions: Actions }) {
           <div class="dialog ours-dialog" role="dialog" aria-label="Bad move">
             <h3>What did the computer do wrong?</h3>
             <p class="hint">Say which deck, what it did, and what it should have done. The turn and the board are saved for you.</p>
-            <textarea ref={box} rows={4} maxLength={MOST} value={text} placeholder="Korvold attacked with everything and left no blockers. It should have kept two back."
+            <textarea ref={box} rows={4} maxLength={MOST} value={text} placeholder="The computer attacked with everything and left no blockers. It should have kept two back."
               onInput={e => setText(e.currentTarget.value)} />
             <div class="actions">
               <button type="button" onClick={() => setOpen(false)}>Cancel</button>

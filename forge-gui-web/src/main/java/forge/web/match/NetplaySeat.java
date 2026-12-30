@@ -139,8 +139,12 @@ public final class NetplaySeat implements IHasForgeLog {
         gui.whenOpened(() -> {
             final HostedMatch match = hostedMatch();
             DrawPrefetch.watch(match == null ? null : match.getGame());
-            recorded = match == null ? null : match.getGame();
-            GameRecorder.watch(recorded);
+            // Ours: the first state can arrive before the table knows its match. Matches start on the UI thread, so by the time it is free the table does
+            FThreads.invokeInEdtLater(() -> {
+                final HostedMatch started = hostedMatch();
+                recorded = started == null ? null : started.getGame();
+                GameRecorder.watch(recorded);
+            });
         });
         // Slot 0 starts as the host's local seat. The browser plays through a client, so the slot is set to open
         hosted.getSlot(0).setType(LobbySlotType.OPEN);
