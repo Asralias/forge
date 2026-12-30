@@ -142,6 +142,11 @@ const STYLE_HINTS: Record<string, TextKey> = {
   Reckless: 'lblWebLobbyStyleRecklessHint', Experimental: 'lblWebLobbyStyleExperimentalHint',
 };
 
+/** Ours: Forge's Default is shown as Standard AI, beside the pilot. */
+const styleName = (profile: string) => (profile === 'Default' ? 'Standard AI' : profile);
+const PILOT = 'My pilot';
+const rank = (profile: string) => (profile === 'Default' ? 0 : profile === PILOT ? 1 : 2);
+
 /** How a computer seat plays. The host gets a chip to choose another profile. Others see the profile name, except for Default. */
 function PlayStyle({ profile, profiles, change }: { profile: string; profiles: string[]; change: ((profile: string) => void) | null }) {
   if (!change) {
@@ -150,15 +155,16 @@ function PlayStyle({ profile, profiles, change }: { profile: string; profiles: s
   return (
     <Dropdown cls="popup-anchor" button={(open, toggle) => (
       <button class={`kind chip${profile === 'Default' ? ' quiet' : ''}`} title={t('lblWebLobbyPlaystyle')} aria-expanded={open} onClick={toggle}>
-        {profile}<Chevron />
+        {styleName(profile)}<Chevron />
       </button>
     )}>
       {close => (
         <div class="popup kind-menu style-menu" role="menu" aria-label={t('lblWebLobbyPlaystyle')}>
-          {profiles.map(p => (
+          {[...profiles].sort((a, b) => rank(a) - rank(b)).map(p => (
             <button key={p} role="menuitemradio" aria-checked={p === profile} onClick={() => { close(); if (p !== profile) change(p); }}>
-              {p === profile ? <Icon d={ICONS.check} /> : <span />}<span>{p}</span>
+              {p === profile ? <Icon d={ICONS.check} /> : <span />}<span>{styleName(p)}</span>
               {STYLE_HINTS[p] && <small>{t(STYLE_HINTS[p])}</small>}
+              {p === PILOT && <small>Follows the plan for its deck. With no plan it plays as Standard AI.</small>}
             </button>
           ))}
         </div>

@@ -2,6 +2,7 @@ package forge.ai.ability;
 
 import com.google.common.collect.Lists;
 import forge.ai.*;
+import forge.ai.pilot.GenericPilot;
 import forge.ai.simulation.FlickerLoopPlan;
 import forge.game.GameActionUtil;
 import forge.game.ability.AbilityUtils;
@@ -53,6 +54,8 @@ public class CharmAi extends SpellAbilityAi {
             // This branch is for "An Opponent chooses" Charm spells from Alliances
             // Current just choose the first available spell, which seem generally less disastrous for the AI.
             chosenList = choices.subList(1, choices.size());
+        } else if (num == 1 && GenericPilot.chooseMode(ai, sa, choices) != null) {
+            chosenList = Lists.newArrayList(GenericPilot.chooseMode(ai, sa, choices)); // Ours: pilot hook
         } else if ("Triskaidekaphobia".equals(ComputerUtilAbility.getAbilitySourceName(sa))) {
             chosenList = chooseTriskaidekaphobia(choices, ai);
         } else if (num == 1 && min <= 1 && FlickerLoopPlan.untapGoal(ai, sa.getHostCard()) != null

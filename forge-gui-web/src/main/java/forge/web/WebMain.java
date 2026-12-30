@@ -11,6 +11,7 @@ import forge.util.IHasForgeLog;
 import forge.util.Localizer;
 import forge.util.OperatingSystem;
 import forge.web.console.ServerConsole;
+import forge.web.lab.PilotPlans;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,6 +42,7 @@ public final class WebMain implements IHasForgeLog {
         // The console opens before the cards are read, because reading them takes long enough to look like a failure
         final ServerConsole console = ServerConsole.open(ui, quit::countDown);
         FModel.initialize(console, prefs -> null, false);
+        PilotPlans.setUp(); // Ours
         // The server starts without the data for card-based deck generation, which takes seconds to load and is not loaded at all with lazy card loading
         if (!FModel.getPreferences().getPrefBoolean(FPref.LOAD_CARD_SCRIPTS_LAZILY)) {
             final Thread deckGen = new Thread(FModel::loadDeckGenMatrix, "DeckGenData");

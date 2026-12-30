@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Multiset;
 
 import forge.ai.AiCardMemory.MemorySet;
+import forge.ai.pilot.GenericPilot;
 import forge.card.CardType;
 import forge.card.ColorSet;
 import forge.game.Game;
@@ -538,6 +539,10 @@ public class AiCostDecision extends CostDecisionMakerBase {
         if (cost.payCostFromSource())
             return PaymentDecision.card(source);
 
+        if (ability.isNinjutsu()) { // Ours: pilot hook
+            final List<Card> carriers = GenericPilot.ninjutsuCarriers(player);
+            if (!carriers.isEmpty()) { return PaymentDecision.card(carriers.get(0)); }
+        }
         int c = cost.getAbilityAmount(ability);
 
         CardCollectionView res = ComputerUtil.chooseReturnType(player, cost.getType(), source, ability.getTargetCard(), c, ability);

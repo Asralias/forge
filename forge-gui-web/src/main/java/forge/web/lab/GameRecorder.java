@@ -2,6 +2,7 @@ package forge.web.lab;
 
 import com.google.common.eventbus.Subscribe;
 import com.google.gson.GsonBuilder;
+import forge.ai.pilot.GenericPilot;
 import forge.deck.CardPool;
 import forge.deck.Deck;
 import forge.deck.DeckSection;
@@ -37,7 +38,7 @@ import java.util.regex.Pattern;
  * every failure is logged and swallowed.
  */
 public final class GameRecorder implements IHasForgeLog {
-    /** The AI every computer seat uses today. The pilot will be a second choice. */
+    /** Any of Forge's own AI profiles. A seat set to the pilot says so, with the pilot's version. */
     private static final String STANDARD_AI = "standard";
     private static final int FORMAT = 1;
     private static volatile GameRecorder current;
@@ -198,7 +199,9 @@ public final class GameRecorder implements IHasForgeLog {
             final boolean person = Boolean.TRUE.equals(people.get(p));
             one.put("seat", seats.get(p));
             one.put("player", person ? "person" : "computer");
-            one.put("ai", person ? null : STANDARD_AI);
+            final Map<String, Object> pilot = person ? null : GenericPilot.report(p.getRegisteredPlayer().getPlayer());
+            one.put("ai", person ? null : pilot == null ? STANDARD_AI : GenericPilot.PROFILE + " " + pilot.get("version"));
+            one.put("pilot", pilot);
             one.put("deck", deck.getName());
             one.put("commander", cards(deck.get(DeckSection.Commander)).stream().map(c -> c.substring(c.indexOf(' ') + 1)).toList());
             one.put("life", p.getLife());

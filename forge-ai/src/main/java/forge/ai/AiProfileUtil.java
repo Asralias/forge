@@ -18,6 +18,7 @@
 package forge.ai;
 
 import com.google.common.base.Enums;
+import forge.ai.pilot.GenericPilot;
 import forge.LobbyPlayer;
 import forge.game.player.Player;
 import forge.util.Aggregates;
@@ -205,7 +206,9 @@ public class AiProfileUtil {
      * currently available ones.
      */
     public static String getRandomProfile() {
-        return Aggregates.random(getAvailableProfiles());
+        final List<String> profiles = getAvailableProfiles();
+        profiles.remove(GenericPilot.PROFILE); // Ours: the pilot plays only where it was chosen
+        return Aggregates.random(profiles);
     }
 
     /**
