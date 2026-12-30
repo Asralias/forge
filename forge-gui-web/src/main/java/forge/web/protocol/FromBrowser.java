@@ -55,6 +55,11 @@ public final class FromBrowser {
     public record Say(String text) {
     }
 
+    /** Ours: something the computer did wrong, noted in the saved game. */
+    @Command("badMove")
+    public record BadMove(String text) {
+    }
+
     /** A script error in the page. Without this message, the server's log would never record it. */
     @Command("pageError")
     public record PageError(String text) {

@@ -24,6 +24,7 @@ import { Backdrop, Dropdown } from '../dialog';
 import { ErrorDialog } from '../limited/tourney';
 import { Chevron, ICONS, Icon } from '../icons';
 import { byId } from '../dom';
+import { OurBar } from '../ours/start';
 import { dimIntoMatch } from '../match/matchentry';
 
 export function Lobby({ model, actions }: { model: Model; actions: Actions }) {
@@ -49,7 +50,8 @@ export function Lobby({ model, actions }: { model: Model; actions: Actions }) {
     actions.leaveLobby();
   } : undefined;
   const kind = t(lim ? (lim.kind === 'BOOSTER_DRAFT' ? 'lblDraft' : 'lblSealed') : 'lblConstructed');
-  const trail = [{ label: t('lblStart'), go: back(null) }, { label: WAY_NAMES[way], go: back(way) }, { label: kind }];
+  const trail = way === 'play' ? [{ label: t('lblStart'), go: back(null) }, { label: 'Play Commander' }]
+    : [{ label: t('lblStart'), go: back(null) }, { label: WAY_NAMES[way], go: back(way) }, { label: kind }];
   const title = t(lobby.host ? 'lblWebLobbySetUpGame' : lim?.activeEventId ? 'lblWebLobbyBuildThenPlay'
     : lim?.started ? (lim.kind === 'BOOSTER_DRAFT' ? 'lblWebEventDraftIsOn' : 'lblWebEventOpeningPacks') : 'lblWebLobbyHostSettingUp');
   const phoneBack = isPortrait() ? backStep(trail) : undefined;
@@ -64,14 +66,15 @@ export function Lobby({ model, actions }: { model: Model; actions: Actions }) {
         {/* A new kind of event needs a fresh setup. The key remounts the event head so its dialog opens again */}
         {lim
           ? <EventHead key={lim.kind} model={model} lobby={lobby} actions={actions} preview={setPreview} start={() => dimIntoMatch(byId('lobby'), () => actions.startMatch(ui.spectate))} />
-          : <MatchBar lobby={lobby} formats={model.formats} actions={actions} preview={setPreview} saves={tableSaves(model)} saved={saved} />}
+          : lobby.shareable ? <MatchBar lobby={lobby} formats={model.formats} actions={actions} preview={setPreview} saves={tableSaves(model)} saved={saved} />
+          : <OurBar lobby={lobby} actions={actions} preview={setPreview} />}
         {!saved && <div class={`seats${lobby.fixedPairs ? ' by-team' : ''}`} id="seats">
           {/* The key includes who sits there, so an added or newly taken seat mounts again and plays its entry animation (lobby.css) */}
           {lobby.seats.map((s, i) => <Plate key={`${i} ${s.type} ${s.name ?? ''}`} seat={s} index={i} lobby={lobby} format={format} actions={actions} leaving={leaving.has(i)} joinable={model.networked}
             avatarCount={model.looks?.avatarCount ?? 0} sleeveCount={model.looks?.sleeveCount ?? 0}
             choose={kind => changeUi(u => { u.picker = { kind, seat: i }; })} random={() => randomDeck(model, actions, i)} />)}
           {/* This button adds a seat where it will appear. The player count above can also add seats */}
-          {lobby.host && !lim && !lobby.fixedPairs && lobby.seats.length < lobby.maxSeats && (
+          {lobby.host && lobby.shareable && !lim && !lobby.fixedPairs && lobby.seats.length < lobby.maxSeats && (
             <button class="add-seat" onClick={() => actions.setPlayerCount(lobby.seats.length + 1)}>
               <Icon d={ICONS.plus} />{t('lblWebLobbyAddSeat')}
             </button>
@@ -274,7 +277,7 @@ function Plate({ seat, index, lobby, format, actions, leaving, joinable, avatarC
           // A new sleeve would be hidden under the commander's image
           onContextMenu={e => { if (!commander) { e.preventDefault(); randomSleeve(); } }}>{t('lblWebLobbyChangeSleeve')}</button>
       </div>
-      <button class="drop" aria-label={t('lblWebLobbyRemoveSeat')} hidden={mine || !lobby.host || lobby.fixedPairs || lobby.seats.length <= 2}
+      <button class="drop" aria-label={t('lblWebLobbyRemoveSeat')} hidden={mine || !lobby.host || !lobby.shareable || lobby.fixedPairs || lobby.seats.length <= 2}
         onClick={() => actions.removeSeat(index)}><Icon d={ICONS.x} /></button>
       <div class="plate-body">
         <div class="who">

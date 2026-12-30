@@ -25,6 +25,7 @@ import forge.web.deck.CardCatalog;
 import forge.web.deck.DeckCatalog;
 import forge.web.deck.DeckWorkspace;
 import forge.web.images.SkinSprites;
+import forge.web.lab.GameRecorder;
 import forge.web.limited.Draft;
 import forge.web.limited.EventSeat;
 import forge.web.limited.OfflineDraft;
@@ -75,6 +76,11 @@ public final class WebSession implements IHasForgeLog {
             .on(Plain.lobby, (s, ch, c) -> s.ui.invokeInEdtLater(() -> s.openLobby(ch, false, null)))
             .on(Invite.class, (s, ch, i) -> s.ui.invokeInEdtLater(() -> s.openLobby(ch, true, i.limited())))
             .on(Plain.leaveLobby, (s, ch, c) -> s.ui.invokeInEdtLater(s::leaveLobby))
+            .on(BadMove.class, host((s, ch, b) -> {
+                final HostedMatch match = s.local.hostedMatch();
+                final boolean saved = match != null && GameRecorder.badMove(s.local.recordedGame(), b.text());
+                ch.send(saved ? new Notice("Note saved", null, false) : new Notice("The note was not saved", "There is no game being recorded.", true));
+            }))
             .on(GiveSeat.class, host((s, ch, g) -> s.sessions.giveSeat(g.from(), g.to())))
             .on(DropPlayer.class, host((s, ch, d) -> s.sessions.dropPlayer(d.name())))
             .on(Say.class, (s, ch, say) -> {

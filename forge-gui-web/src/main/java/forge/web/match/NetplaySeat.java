@@ -8,6 +8,7 @@ import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
 import forge.gamemodes.match.GameLobby.GameLobbyData;
 import forge.gamemodes.match.HostedMatch;
+import forge.web.lab.GameRecorder;
 import forge.gamemodes.match.LobbySlot;
 import forge.gamemodes.match.LobbySlotType;
 import forge.gamemodes.net.ChatMessage;
@@ -67,6 +68,13 @@ public final class NetplaySeat implements IHasForgeLog {
     private volatile LobbyPlayer spectator;
     /** Receives the draft and pool events the host sends this seat. Set before a table is opened or joined. */
     private volatile IDraftEventHandler draftHandler;
+
+    /** Ours: the last game opened at this table. It stays after the game ends, so a note can still be added to it. */
+    private volatile Game recorded;
+
+    public Game recordedGame() {
+        return recorded;
+    }
 
     public void setDraftHandler(final IDraftEventHandler handler) {
         draftHandler = handler;
@@ -131,6 +139,8 @@ public final class NetplaySeat implements IHasForgeLog {
         gui.whenOpened(() -> {
             final HostedMatch match = hostedMatch();
             DrawPrefetch.watch(match == null ? null : match.getGame());
+            recorded = match == null ? null : match.getGame();
+            GameRecorder.watch(recorded);
         });
         // Slot 0 starts as the host's local seat. The browser plays through a client, so the slot is set to open
         hosted.getSlot(0).setType(LobbySlotType.OPEN);
@@ -359,6 +369,7 @@ public final class NetplaySeat implements IHasForgeLog {
         if (game == null || game.isGameOver()) {
             return;
         }
+        GameRecorder.leaving(game);
         // Ending the game clears the players' controllers, so the humans are found first
         final List<PlayerControllerHuman> humans = new ArrayList<>();
         for (final Player p : game.getRegisteredPlayers()) {
