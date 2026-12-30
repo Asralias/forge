@@ -186,13 +186,14 @@ public final class ToBrowser {
             boolean deckAtLeast) {
     }
 
-    /** sittingOut means the seat sits out the next match. aiProfile is how an AI seat plays. */
+    /** sittingOut means the seat sits out the next match. aiProfile is how an AI seat plays.
+     *  Ours: plan is set for a seat the pilot plays. It names the plan that fits its deck, and is empty when none does. */
     public record Seat(@Nullable String name, LobbySlotType type, boolean mine, boolean mayEdit, boolean ready, int avatar,
             int sleeve, @Nullable String deck, @Nullable String deckName, int deckSize, String colors,
             @Nullable String problem, @Nullable String sleeveArt, int sleeveOffset, @Nullable String role,
             @Nullable SeatExtra planes, @Nullable SeatExtra schemes, @Nullable SeatExtra vanguard, boolean sittingOut,
             @Nullable String commander, @Nullable Integer bracket, @Nullable Integer team, List<CommanderChoice> commanderChoices,
-            @Nullable String aiProfile) {
+            @Nullable String aiProfile, @Nullable String plan) {
     }
 
     /** A commander that can lead a seat's deck, as desktop's lobby offers it. name is the leader's name, two joined by +. image is the first one's picture.

@@ -239,6 +239,7 @@ function Plate({ seat, index, lobby, format, actions, leaving, joinable, avatarC
   const swappable = lobby.host && joinable && !mine && (seat.type === 'AI' || seat.type === 'OPEN');
   // The host may give their own seat to the computer and watch. A match can only be watched from the host's seat
   const watchable = lobby.host && mine && !lobby.tourney && (!lobby.limited || !!lobby.limited.activeEventId);
+  const computerPlays = !mine || (watchable && ui.spectate);
   // Any seat whose deck this browser chooses can get a random one. An event's decks are its players' own pools
   const randomable = seat.mayEdit && !dealt && !lim && !waiting;
   // Right-click picks another sleeve at random, never the current one. A numbered sleeve replaces any card art
@@ -301,7 +302,7 @@ function Plate({ seat, index, lobby, format, actions, leaving, joinable, avatarC
                 otherHint={t('lblWebLobbyOpenForPlayerHint')} toAi={() => actions.aiSeat(index)} toOther={() => actions.openSeat(index)} />
               : <span class="kind">{mine ? t(KIND.LOCAL) : kindName(seat.type)}</span>}
           {/* Ours: your own seat has a playstyle while the computer plays it */}
-          {seat.aiProfile && (!mine || (watchable && ui.spectate)) && <PlayStyle profile={seat.aiProfile} profiles={lobby.aiProfiles}
+          {seat.aiProfile && computerPlays && <PlayStyle profile={seat.aiProfile} profiles={lobby.aiProfiles}
             change={lobby.host && seat.mayEdit ? aiProfile => actions.setSeat(index, { aiProfile }) : null} />}
           {seat.role && <span class={`role ${seat.role}`}>{t(seat.role === 'archenemy' ? 'lblArchenemy' : 'lblWebLobbyHero')}</span>}
           {lobby.host && seat.role === 'hero' && (
@@ -330,6 +331,10 @@ function Plate({ seat, index, lobby, format, actions, leaving, joinable, avatarC
             <button class="random-deck" title={t('lblWebLobbyDealAnotherDeck')} aria-label={t('lblRandomDeck')} onClick={random}><Dice /></button>
           )}
         </div>
+        {/* Ours: what My pilot will follow, so a missing plan shows before the game */}
+        {computerPlays && hasDeck && seat.plan != null && (seat.plan
+          ? <p class="ours-plan">My pilot's plan: {seat.plan}</p>
+          : <p class="ours-noplan">My pilot has no plan for this deck, so it will play as Standard AI.</p>)}
         <p class="seat-problem" hidden={!seat.problem || !hasDeck}>{seat.problem ?? ''}</p>
         {hasDeck && seat.bracket != null && lobby.maxBracket < 5 && seat.bracket > lobby.maxBracket && (
           <p class="seat-problem bracket">{t('lblWebLobbyAboveTableBracket', lobby.maxBracket)}</p>

@@ -40,8 +40,9 @@ The rest are under `forge-gui-web/src/main/`.
 | `java/forge/web/deck/DeckImport.java` | One line that calls `OurLists` |
 | `java/forge/web/WebMain.java` | One line that tells the pilot where its plans are |
 | `ts/menu.tsx` | Shows our two buttons in place of Forge's list |
-| `ts/lobby/lobby.tsx` | Shows our switch in place of Forge's options, with no way to add or remove a seat. The only ways to play offered for a seat are Standard AI (Forge's Default) and My pilot, also for your own seat while you spectate |
-| `java/forge/web/lobby/Lobby.java` | Your own seat has a playstyle, for when the computer plays it |
+| `ts/lobby/lobby.tsx` | Shows our switch in place of Forge's options, with no way to add or remove a seat. The only ways to play offered for a seat are Standard AI (Forge's Default) and My pilot, also for your own seat while you spectate. A My pilot seat shows its plan, or a warning when it has none |
+| `java/forge/web/lobby/Lobby.java` | Your own seat has a playstyle, for when the computer plays it. Finds the plan a My pilot seat will follow |
+| `java/forge/web/protocol/ToBrowser.java` | A seat tells the page its plan |
 | `ts/deck/deckfinder.tsx` | Your decks show for a computer seat, and there is no format to pick |
 | `ts/dock.tsx` | No player list when you are the only one connected |
 | `ts/main.ts`, `ts/actions.ts` | Connect the parts above |
