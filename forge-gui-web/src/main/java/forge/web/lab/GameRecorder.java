@@ -160,7 +160,7 @@ public final class GameRecorder implements IHasForgeLog {
         return out;
     }
 
-    /** Longer names go first, so a name that is part of another cannot break it. */
+    /** Longer names go first, so a name that is part of another cannot break it. Any capitals match, because Forge starts a sentence with one. */
     private String hideNames(final String text) {
         String out = text;
         final List<Player> byLength = new ArrayList<>(seats.keySet());
@@ -168,8 +168,8 @@ public final class GameRecorder implements IHasForgeLog {
         for (final Player p : byLength) {
             if (!p.getName().isBlank()) {
                 // Forge writes an extra or repeated phase as "AdditionalName's", with no space before the name
-                out = out.replaceAll("(?<![\\p{L}\\p{N}])(Additional|Repeat)(?=" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}]))", "$1 ");
-                out = out.replaceAll("(?<![\\p{L}\\p{N}])" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}])", seats.get(p));
+                out = out.replaceAll("(?iu)(?<![\\p{L}\\p{N}])(Additional|Repeat)(?=" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}]))", "$1 ");
+                out = out.replaceAll("(?iu)(?<![\\p{L}\\p{N}])" + Pattern.quote(p.getName()) + "(?![\\p{L}\\p{N}])", seats.get(p));
             }
         }
         return out;
