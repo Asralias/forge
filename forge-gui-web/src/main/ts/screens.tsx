@@ -3,6 +3,7 @@
 import { render } from 'preact';
 import { Menu, NamePrompt } from './menu';
 import { rememberedName } from './identity';
+import { PlayHere, playedElsewhere } from './ours/playhere';
 import { Lobby } from './lobby/lobby';
 import { Editor } from './deck/editor';
 import { Limited } from './limited/limited';
@@ -58,7 +59,7 @@ export function renderScreens(model: Model, actions: Actions): void {
   editing = page === 'editor';
   // The page a match starts from keeps what it last showed until the board covers it (match/matchentry.ts)
   const kept = (id: string) => byId(id).classList.contains('to-match');
-  if (!kept('menu')) render(under === 'name' ? <NamePrompt model={model} actions={actions} initial={rememberedName() ?? ''} />
+  if (!kept('menu')) render(under === 'name' && playedElsewhere(model) ? <PlayHere model={model} actions={actions} /> : under === 'name' ? <NamePrompt model={model} actions={actions} initial={rememberedName() ?? ''} />
     : under === 'menu' ? <Menu key={edits} model={model} actions={actions} /> : null, byId('menu'));
   if (!kept('lobby')) render(under === 'lobby' ? <Lobby key={edits} model={model} actions={actions} /> : null, byId('lobby'));
   render(page === 'editor' ? <Editor model={model} actions={actions} /> : null, byId('editor'));

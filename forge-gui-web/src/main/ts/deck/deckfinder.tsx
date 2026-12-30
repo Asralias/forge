@@ -163,7 +163,8 @@ export function DeckFinder({ model, actions, seat, close }: {
   const query = useDebounced(typed);
   useEffect(() => change({ query }), [query]);
   useEffect(() => {
-    find.current?.focus();
+    // Ours: on a touch screen this would open the keyboard over the list
+    if (!matchMedia('(hover: none)').matches) find.current?.focus();
   }, []);
   // Only the server reads every deck's cards. It is asked again when the deck list is rebuilt, because that renews the keys
   useEffect(() => { if (filter.card) actions.deckQuery('card', filter.card); }, [filter.card, model.decks]);

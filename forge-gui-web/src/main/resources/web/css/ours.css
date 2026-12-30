@@ -10,3 +10,34 @@
 .backdrop.importer-back { z-index: 70; }
 .ours-plan { margin: 0; color: var(--muted); font-size: 13px; }
 .ours-noplan { margin: 0; color: #ff9d6e; font-size: 13px; font-weight: 600; }
+.ours-here h2 { margin: 0 0 8px; font-size: 20px; }
+.ours-here p { margin: 0 0 16px; }
+/* A tablet. Buttons are big enough for a finger, and what a right-click does with a mouse has a button */
+@media (hover: none) {
+  /* Safari zooms the whole page into a field with smaller letters, and stays there */
+  input, textarea, select { font-size: 16px !important; }
+  .ours-bar .count button { min-height: 44px; padding-inline: 18px; }
+  .kind.chip, .deck-line { min-height: 40px; }
+  .ours-bad { top: 2px; min-height: 32px; padding-inline: 14px; font-size: 13px; }
+  .ours-bad::before { content: ''; position: absolute; inset: -4px -6px -8px; }
+  .ours-dialog .actions button { min-height: 44px; }
+  /* Forge shows these only on an upright phone, but a tablet on its side has no right-click either (match/phasebar.ts) */
+  html:not([data-form="portrait"]) .until-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 4px; }
+  html:not([data-form="portrait"]) .until-row span { width: 100%; font-size: 12px; color: var(--muted); }
+  html:not([data-form="portrait"]) .until-row button { min-height: 44px; flex: 1 1 14%; }
+  html:not([data-form="portrait"]) .until-row button.on { background: var(--brass); color: var(--on-brass); }
+}
+@media (hover: none) { html:not([data-form="portrait"]) #match { height: 100dvh; } }
+@media (hover: none) {
+  html:not([data-form="portrait"]) #prompt .tools button { min-width: 38px; min-height: 40px; }
+  html:not([data-form="portrait"]) #prompt :is(.ok, .cancel, .end-turn) { min-height: 46px; }
+}
+@media (hover: none) { html:not([data-form="portrait"]) #phase-strip .stops :is(.cell, .row-tool) { min-height: 40px; min-width: 38px; } }
+/* Near the top, so the on-screen keyboard does not cover the buttons */
+@media (hover: none) { .backdrop.ours-back { align-items: start; padding-top: 24px; } }
+@media (hover: none) { .backdrop.ours-back > .ours-dialog { margin-top: 0; } }
+/* An upright pod shows one opponent at a time, and the button that switches between them sits where ours was */
+html[data-form="portrait"]:has(#seat-switch) .ours-bad { right: 104px; }
+/* Three buttons do not fit on the small sleeve of an upright seat. The line with the deck's name also changes the deck, so its label goes */
+html[data-form="portrait"] #lobby .sleeve-slot.three .sleeve-deck { opacity: 0; }
+html[data-form="portrait"] #lobby .sleeve-slot.three .sleeve-cmdr { left: 4px; right: 4px; top: 4px; height: calc(100% - 56px); padding: 0; font-size: 10.5px; }

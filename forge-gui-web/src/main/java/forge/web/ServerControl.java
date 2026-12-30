@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** The web server, in a form the console can stop and start again. The join token is kept between launches, so links and bookmarks keep working until the host resets it. */
@@ -83,9 +84,10 @@ public final class ServerControl implements IHasForgeLog {
         if (consoleShown) {
             fresh.visibleElsewhere();
         }
-        fresh.quitWhenEmpty(quitWhenEmpty);
+        fresh.quitWhenEmpty(quitWhenEmpty && !homeNetwork());
         sessions = fresh;
         server = bound;
+        bound.homeNetwork(homeNetwork());
         // The address carries the link token, and netLog also writes this line to the network log file
         netLog.info("Forge web UI: {}", bound.url());
         netLog.info("The web server has started on port {}.", bound.port());
@@ -119,8 +121,39 @@ public final class ServerControl implements IHasForgeLog {
         FModel.getNetPreferences().save();
         quitWhenEmpty = value;
         if (sessions != null) {
-            sessions.quitWhenEmpty(value);
+            sessions.quitWhenEmpty(value && !homeNetwork());
         }
+    }
+
+    /** Ours: whether devices on the home network can connect. Off until the player turns it on. */
+    public static boolean homeNetwork() {
+        return FModel.getNetPreferences().getPrefBoolean(FNetPref.WEB_HOME_NETWORK);
+    }
+
+    /** Ours: kept between runs. It takes effect at once and leaves this computer's own browser connected. */
+    public synchronized void homeNetwork(final boolean on) {
+        FModel.getNetPreferences().setPref(FNetPref.WEB_HOME_NETWORK, on);
+        FModel.getNetPreferences().save();
+        if (server == null) {
+            return;
+        }
+        if (on) {
+            // A tablet that is locked or closed looks the same as one whose player has finished, so Forge waits for it
+            sessions.quitWhenEmpty(false);
+        }
+        // Turning it off does not bring quitting back until the next start. Otherwise the tablet it disconnects could close Forge
+        server.homeNetwork(on);
+    }
+
+    /** Ours: the links to open on another device at home, the likeliest first. Empty while stopped, turned off or away from any network. */
+    public synchronized List<String> homeUrls() {
+        return server == null ? List.of() : server.homeUrls();
+    }
+
+    /** Ours: whether a match is being played, even if its browser is away. */
+    public boolean matchRunning() {
+        final WebHub now = sessions;
+        return now != null && now.hostPlaying();
     }
 
     /** Whether the router is asked to forward the port whenever the server starts. This is desktop's UPnP preference, and only ALWAYS forwards because the console cannot ask the host each time. */

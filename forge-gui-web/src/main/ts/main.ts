@@ -13,7 +13,7 @@ import { initForm, isPortrait } from './form';
 import { initPress } from './press';
 import { initSheets, matchHistory } from './sheet';
 import { keyCommand, type KeyCommand } from './keys';
-import { rememberName, rememberedAvatar, rememberedName, rememberedSleeve } from './identity';
+import { rememberName } from './identity';
 import { renderScreens, pageUnder, screenOf, slideWay } from './screens';
 import { confirmShown } from './match/questionparts';
 import { renderMatch, renderSky, resetTable } from './match/board';
@@ -50,6 +50,7 @@ import { packsOpened } from './limited/packintro';
 import { setNewTourney } from './limited/tourneychoices';
 import { keepToCommander, resetTable as resetOurTable } from './ours/start';
 import { renderBadMove } from './ours/badmove';
+import { movedAway } from './ours/playhere';
 
 const model = createModel();
 const pacer = createPacer(model, apply);
@@ -281,6 +282,8 @@ function runKey(command: KeyCommand): void {
 function apply(msg: ServerMessage): void {
   switch (msg.t) {
     case 'hello':
+      // Ours: the game was moved to another device
+      if (model.host && !msg.host) movedAway(model);
       model.host = msg.host;
       setGuest(!model.host);
       setVersion(msg.version);
@@ -315,10 +318,8 @@ function apply(msg: ServerMessage): void {
       model.nameSent = false;
       if (model.playerName) {
         rememberName(model.playerName);
-      } else if (!model.canClaimHost) {
-        // While the host seat is free, the name prompt is shown instead, because that prompt offers the seat
-        offerRememberedName();
       }
+      // Ours: Forge sends the name this browser last used when another browser hosts, to take a guest's seat. Here it moves the game instead (ours/playhere.tsx)
       setNewTourney(msg.newTourney);
       model.looks = { avatarCount: msg.avatarCount, sleeveCount: msg.sleeveCount };
       model.savedSleeveArt = msg.sleeveArt ?? [];
@@ -479,15 +480,6 @@ function apply(msg: ServerMessage): void {
     default: campaigns()?.message(model, msg); break;
   }
   schedule();
-}
-
-// After a server restart or on a first visit, the server does not know this browser. The browser sends the name it last used
-function offerRememberedName(): void {
-  const name = rememberedName();
-  if (name) {
-    model.nameSent = true;
-    send({ t: 'setName', name, avatar: rememberedAvatar(), sleeve: rememberedSleeve() });
-  }
 }
 
 // Otherwise a file dropped on the page would open in its place and end the session

@@ -13,6 +13,7 @@ import forge.util.Localizer;
 import forge.util.LogExporter;
 import forge.web.images.CardThumbnails;
 import forge.web.images.SkinSprites;
+import forge.web.lab.HomeDoor;
 import forge.web.protocol.BrowserChannel;
 import forge.web.protocol.PageText;
 import forge.web.protocol.ToBrowser.JoinToken;
@@ -57,7 +58,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 
-/** The HTTP and WebSocket server on the web port. It serves the page, card images, sounds, the browsers' sockets and the netplay tunnel for desktop and mobile Forge. It listens on every interface so that a player on another machine can open a link. The join token in the link keeps everyone else out. */
+/** The HTTP and WebSocket server on the web port. It serves the page, card images, sounds, the browsers' sockets and the netplay tunnel for desktop and mobile Forge. Ours: it listens only for this computer, and for the home network when that setting is on. The join token in the link keeps everyone else out. */
 public final class WebServer implements AutoCloseable, IHasForgeLog {
     private static final String COOKIE = "forge_token";
     /** The join token outlives a launch, so the cookie does too. 400 days is the longest that browsers keep a cookie. */
@@ -86,6 +87,10 @@ public final class WebServer implements AutoCloseable, IHasForgeLog {
     private final Endpoint endpoint;
     private volatile String token;
     private final Channel channel;
+    /** Ours: how the server is built, and the way in for devices on the home network, which is null while the setting is off. */
+    private final ServerBootstrap bootstrap;
+    private final ChannelHandler page;
+    private HomeDoor home;
     private final PageBundle bundle = new PageBundle();
     /** Every open page. A closed socket leaves the group by itself. */
     private final ChannelGroup browsers = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE);
@@ -108,18 +113,38 @@ public final class WebServer implements AutoCloseable, IHasForgeLog {
     WebServer(final Endpoint endpoint, final String token, final int port) throws InterruptedException {
         this.endpoint = endpoint;
         this.token = token;
-        final ServerBootstrap b = new ServerBootstrap()
+        page = new PageHandler();
+        bootstrap = new ServerBootstrap()
                 .group(group)
                 .channel(NioServerSocketChannel.class)
-                .childHandler(new ChannelInitializer<SocketChannel>() {
-                    @Override
-                    protected void initChannel(final SocketChannel ch) {
-                        // The handlers after the gate depend on who is calling, so the gate adds them at the first request
-                        ch.pipeline().addLast(new HttpServerCodec(), new HttpObjectAggregator(1 << 20), new AccessGate());
-                    }
-                });
-        // Ours: only browsers on this computer can connect. Forge itself listens on every network
-        channel = b.bind(InetAddress.getLoopbackAddress(), port).sync().channel();
+                .childHandler(page);
+        // Ours: only browsers on this computer can connect, unless homeNetwork is on. Forge itself listens on every network
+        channel = bootstrap.bind(InetAddress.getLoopbackAddress(), port).sync().channel();
+    }
+
+    /** Sets up each connection. Sharable, because the home network's listeners use the same one. */
+    @ChannelHandler.Sharable
+    private final class PageHandler extends ChannelInitializer<SocketChannel> {
+        @Override
+        protected void initChannel(final SocketChannel ch) {
+            // The handlers after the gate depend on who is calling, so the gate adds them at the first request
+            ch.pipeline().addLast(new HttpServerCodec(), new HttpObjectAggregator(1 << 20), new AccessGate());
+        }
+    }
+
+    /** Ours: lets devices on the home network connect, or stops them. They still need the join token. */
+    synchronized void homeNetwork(final boolean on) {
+        if (on && home == null) {
+            home = new HomeDoor(bootstrap, page, port());
+        } else if (!on && home != null) {
+            home.close();
+            home = null;
+        }
+    }
+
+    /** Ours: the links that work from another device at home, the likeliest first. */
+    synchronized List<String> homeUrls() {
+        return home == null ? List.of() : home.open().stream().map(h -> inviteUrl(h.address().getHostAddress())).toList();
     }
 
     public int port() {
@@ -144,6 +169,7 @@ public final class WebServer implements AutoCloseable, IHasForgeLog {
 
     @Override
     public void close() {
+        homeNetwork(false);
         channel.close().syncUninterruptibly();
         group.shutdownGracefully();
     }

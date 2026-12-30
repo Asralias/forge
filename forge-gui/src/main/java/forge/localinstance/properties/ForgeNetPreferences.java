@@ -37,6 +37,8 @@ public class ForgeNetPreferences extends AbstractPreferences<ForgeNetPreferences
         WEB_BROWSER_OWN_WINDOW("true"),
         WEB_OPEN_BROWSER("true"),
         WEB_QUIT_WHEN_EMPTY("true"),
+        /** Ours: whether devices on the home network can open the web page. */
+        WEB_HOME_NETWORK("false"),
         NET_BANDWIDTH_LOGGING("false"),
         NET_LOG_CLEANUP_ENABLED("true"),
         NET_AFK_TIMEOUT("5"),

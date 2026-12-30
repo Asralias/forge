@@ -15,10 +15,11 @@ import { t } from './text';
 import { rememberAvatar, rememberedAvatar, rememberedSleeve } from './identity';
 import { CampaignMenu } from './campaigns';
 import { OurModes } from './ours/start';
+import { PlayHere, playedElsewhere } from './ours/playhere';
 
 /** Matches the server's limit (WebSession.MAX_NAME_LENGTH), so the field stops before the server would refuse the name. */
 const MAX_NAME_LENGTH = 24;
-/** Ours: only this computer can connect, so its browser always hosts and is not asked. */
+/** Ours: only the player's own devices connect, so the browser always hosts and is not asked. */
 const OFFER_HOST_CHOICE = false;
 
 export function Menu({ model, actions }: { model: Model; actions: Actions }) {
@@ -34,6 +35,8 @@ export function Menu({ model, actions }: { model: Model; actions: Actions }) {
   }
   // A browser that is not the host has no menu. It waits for somebody to open a table
   if (!model.host) {
+    // Ours: a second device moves the game to itself instead of waiting for a seat
+    if (playedElsewhere(model)) return <PlayHere model={model} actions={actions} />;
     return <Waiting model={model} actions={actions} />;
   }
   return (
